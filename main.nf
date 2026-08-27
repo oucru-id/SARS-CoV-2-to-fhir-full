@@ -7,6 +7,7 @@ include { HOST_REMOVAL }            from './workflows/host_removal.nf'
 include { ILLUMINA }                from './workflows/illumina.nf'
 include { NANOPORE }                from './workflows/nanopore.nf'
 include { VCF_PROCESSING }          from './workflows/vcf.nf'
+include { FASTA_PROCESSING }        from './workflows/fasta.nf'
 include { ANNOTATE }                from './workflows/annotate.nf'
 include { CONSENSUS_CALLING }       from './workflows/consensus.nf'
 include { LINEAGE }                 from './workflows/nextclade.nf'
@@ -44,14 +45,32 @@ log.info """
               primer_bed: null, primer_fasta: null, single_end: true], f]
         }
     vcf_out = VCF_PROCESSING(vcf_ch, reference)
+
+    fasta_dir_ch = Channel
+        .fromPath("${params.fasta_dir}/*.{fa,fasta,fna,fas}", checkIfExists: false)
+        .filter { f -> !f.name.contains(':') }
+        .map { f ->
+            def id = f.name.replaceFirst(/\.(fa|fasta|fna|fas)$/, '')
+            [[id: id, platform: 'fasta', protocol: 'assembled', scheme: 'none',
+              primer_bed: null, primer_fasta: null, single_end: true], f]
+        }
+
+    fasta_ch = inputs.fasta
+        .mix(fasta_dir_ch)
+        .unique { meta, f -> meta.id }
+
+    fasta_out = FASTA_PROCESSING(fasta_ch, reference)
+
     all_vcf = illumina_out.vcf
         .mix(nanopore_out.vcf)
         .mix(vcf_out.vcf)
-        
+        .mix(fasta_out.vcf)
+
     all_bam = illumina_out.bam
         .mix(nanopore_out.bam)
 
     annotated = ANNOTATE(all_vcf)
+
     vcf_bam = all_vcf
         .map { meta, vcf -> [meta.id, meta, vcf] }
         .join(all_bam.map { meta, bam, bai -> [meta.id, bam] })
@@ -59,14 +78,17 @@ log.info """
 
     consensus = CONSENSUS_CALLING(vcf_bam, reference)
 
-    lineage = LINEAGE(consensus.fasta)
+    all_consensus = consensus.fasta.mix(fasta_out.consensus)
+    all_consensus_stats = consensus.stats.mix(fasta_out.stats)
 
-    ASSEMBLY(illumina_out.trimmed, consensus.fasta, reference, gff)
+    lineage = LINEAGE(all_consensus)
+
+    ASSEMBLY(illumina_out.trimmed, all_consensus, reference, gff)
 
     per_sample = annotated.vcf
         .map { meta, vcf -> [meta.id, meta, vcf] }
         .join(lineage.lineage.map { meta, j -> [meta.id, j] })
-        .join(consensus.stats.map { meta, s -> [meta.id, s] })
+        .join(all_consensus_stats.map { meta, s -> [meta.id, s] })
         .map { id, meta, vcf, lin, stats -> [meta, vcf, lin, stats] }
 
     GENERATE_SAMPLE_REPORTS(per_sample)
