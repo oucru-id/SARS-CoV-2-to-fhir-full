@@ -60,6 +60,7 @@ SARS-CoV-2-to-fhir-full
 ├── nextflow.config                     # Configuration and parameters
 ├── workflows/
 │   ├── input_check.nf                  # Samplesheet parsing and validation
+│   ├── fasta.nf                        # Consensus FASTA sub-workflow
 │   ├── host_removal.nf                 # Human read depletion
 │   ├── illumina.nf                     # Illumina sub-workflow
 │   ├── nanopore.nf                     # Nanopore sub-workflow
@@ -90,6 +91,7 @@ SARS-CoV-2-to-fhir-full
 ├── data/
 │   ├── NGS/                            # Input FASTQ files
 │   ├── VCF/                            # Input VCF files
+│   ├── fasta/                          # Input fasta files
 │   ├── samplesheet.csv                 # Sample definitions (required input)
 │   ├── who_variant_classification.csv  # WHO variant tier lookup
 │   ├── MN908947.3.fasta                # Reference genome (Wuhan-Hu-1)
