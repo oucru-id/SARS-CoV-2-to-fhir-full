@@ -75,7 +75,7 @@ def mapped_reads(bam):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--fasta', required=True, help='Consensus FASTA')
-    parser.add_argument('--bam', required=True, help='Alignment BAM')
+    parser.add_argument('--bam', help='Alignment BAM; omit for FASTA-only input')
     parser.add_argument('--sample', required=True, help='Sample id')
     parser.add_argument('--min-coverage', type=int, default=10)
     parser.add_argument('--output', required=True, help='Output TSV')
@@ -87,7 +87,23 @@ def main():
     ambiguous = sum(1 for b in seq if b not in UNAMBIGUOUS and b != 'N')
     n_percent = (100.0 * n_count / length) if length else 0.0
 
-    mean_depth, median_depth, pct_covered = depth_stats(args.bam, args.min_coverage)
+    has_bam = bool(args.bam) and os.path.exists(args.bam)
+
+    if has_bam:
+        mean_depth, median_depth, pct_covered = depth_stats(args.bam, args.min_coverage)
+        depth_values = {
+            'mean_depth': '{:.1f}'.format(mean_depth),
+            'median_depth': median_depth,
+            'pct_genome_covered': '{:.2f}'.format(pct_covered),
+            'reads_mapped': mapped_reads(args.bam),
+        }
+    else:
+        depth_values = {
+            'mean_depth': 'NA',
+            'median_depth': 'NA',
+            'pct_genome_covered': 'NA',
+            'reads_mapped': 'NA',
+        }
 
     values = {
         'sample': args.sample,
@@ -95,20 +111,23 @@ def main():
         'n_count': n_count,
         'n_percent': '{:.2f}'.format(n_percent),
         'ambiguous_count': ambiguous,
-        'mean_depth': '{:.1f}'.format(mean_depth),
-        'median_depth': median_depth,
-        'pct_genome_covered': '{:.2f}'.format(pct_covered),
-        'reads_mapped': mapped_reads(args.bam),
-        'min_coverage_threshold': args.min_coverage,
+        'min_coverage_threshold': args.min_coverage if has_bam else 'NA',
     }
+    values.update(depth_values)
 
     with open(args.output, 'w') as out:
         out.write('\t'.join(FIELDS) + '\n')
         out.write('\t'.join(str(values[f]) for f in FIELDS) + '\n')
 
-    sys.stderr.write(
-        '{}: {} bp, {:.2f}% N, {:.1f}x mean depth, {:.2f}% >= {}x\n'.format(
-            args.sample, length, n_percent, mean_depth, pct_covered, args.min_coverage))
+    if has_bam:
+        sys.stderr.write(
+            '{}: {} bp, {:.2f}% N, {} mean depth, {}% >= {}x\n'.format(
+                args.sample, length, n_percent, values['mean_depth'],
+                values['pct_genome_covered'], args.min_coverage))
+    else:
+        sys.stderr.write(
+            '{}: {} bp, {:.2f}% N, {} ambiguous (no reads; depth not applicable)\n'.format(
+                args.sample, length, n_percent, ambiguous))
 
 
 if __name__ == '__main__':
