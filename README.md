@@ -114,6 +114,7 @@ SARS-CoV-2-to-fhir-full
 sample,platform,protocol,primer_scheme,medaka_model,fastq_1,fastq_2,min_len,max_len
 S1,illumina,amplicon,artic_v3,,data/NGS/S1_1.fastq.gz,data/NGS/S1_2.fastq.gz,,
 S2,nanopore,amplicon,artic_v3,r941_prom_sup_variant_g507,data/NGS/S2.fastq.gz,,300,1200
+S3,fasta,,,,,,,,data/fasta/S3.fasta
 ```
 
 Setting `protocol` to `metagenomic` forces `primer_scheme` to `none`.
@@ -126,6 +127,12 @@ Place single-end FASTQ files in `data/NGS/`, then reference them from the sample
 
 ### Pre-called VCFs
 Place VCF files (`.vcf` or `.vcf.gz`) in `data/VCF/`. These are normalised to the reference contig, filtered and annotated alongside the read-derived samples.
+
+### Consensus FASTA
+
+For genomes that are already assembled. Either drop files into `data/fasta/` (`.fa`, `.fasta`, `.fna`, `.fas`).
+
+Because there are no reads, read QC, host removal, alignment, primer clipping and read-based variant calling are all skipped, and `protocol` is forced to `assembled` regardless of what the samplesheet says. Variants carry no depth or allele frequency, and the consensus statistics report `NA` for mean depth, median depth, coverage and mapped reads.
 
 ### Determining the Primer Scheme
 
