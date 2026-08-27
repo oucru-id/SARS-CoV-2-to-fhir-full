@@ -50,17 +50,21 @@ workflow INPUT_CHECK {
             }
 
             def platform = (row.platform ?: '').trim().toLowerCase()
-            if (!(platform in ['illumina', 'nanopore'])) {
-                error "Sample '${sample}': platform must be 'illumina' or 'nanopore', got '${platform}'"
+            if (!(platform in ['illumina', 'nanopore', 'fasta'])) {
+                error "Sample '${sample}': platform must be 'illumina', 'nanopore' or 'fasta', got '${platform}'"
             }
 
             def protocol = ((row.protocol ?: '').trim() ?: params.protocol).toLowerCase()
-            if (!(protocol in ['amplicon', 'metagenomic'])) {
-                error "Sample '${sample}': protocol must be 'amplicon' or 'metagenomic', got '${protocol}'"
+            if (!(protocol in ['amplicon', 'metagenomic', 'assembled'])) {
+                error "Sample '${sample}': protocol must be 'amplicon', 'metagenomic' or 'assembled', got '${protocol}'"
             }
 
             def scheme = (row.primer_scheme ?: '').trim() ?: params.primer_scheme
             if (protocol == 'metagenomic') scheme = 'none'
+            if (platform == 'fasta') {
+                protocol = 'assembled'
+                scheme = 'none'
+            }
 
             def lengths = params.scheme_read_lengths[scheme] ?: params.scheme_read_lengths['none']
             def min_len = (row.min_len ?: '').trim() ?: lengths[0]
@@ -79,6 +83,15 @@ workflow INPUT_CHECK {
                 single_end   : platform == 'nanopore'
             ]
 
+            if (platform == 'fasta') {
+                def fa = resolve_file(row.fasta?.trim(), sample, 'fasta')
+                    ?: resolve_file(row.fastq_1?.trim(), sample, 'fastq_1')
+                if (!fa) {
+                    error "Sample '${sample}': platform 'fasta' requires a path in the 'fasta' column"
+                }
+                return [meta, [fa]]
+            }
+
             def r1 = resolve_file(row.fastq_1?.trim(), sample, 'fastq_1')
             def r2 = resolve_file(row.fastq_2?.trim(), sample, 'fastq_2')
 
@@ -92,9 +105,12 @@ workflow INPUT_CHECK {
 
     illumina = rows.filter { meta, reads -> meta.platform == 'illumina' }
     nanopore = rows.filter { meta, reads -> meta.platform == 'nanopore' }
+    fasta    = rows.filter { meta, reads -> meta.platform == 'fasta' }
+                   .map { meta, files -> [meta, files[0]] }
 
     emit:
     illumina = illumina
     nanopore = nanopore
+    fasta    = fasta
     all      = rows
 }
