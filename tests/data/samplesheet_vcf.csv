@@ -1,0 +1,2 @@
+sample,platform,protocol,primer_scheme,medaka_model,fastq_1,fastq_2,fasta,vcf,min_len,max_len
+COV_TEST_01,vcf,vcf,none,,,,,tests/data/vcf/COV_TEST_01.vcf,,

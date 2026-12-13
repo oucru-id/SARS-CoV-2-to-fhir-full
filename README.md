@@ -1,237 +1,84 @@
-# SARS-CoV-2 Genomics Mutation Analysis to FHIR Genomics Pipeline (CoV2toFHIR)
+# SARS-CoV-2 Genomic Surveillance to FHIR Pipeline (COVtoFHIR)
 
-A platform-agnostic Nextflow pipeline for SARS-CoV-2 genomic analysis from raw sequencing data, producing HL7 FHIR R4 genomics bundles. Adapted from [nf-core/viralrecon 3.0.0](https://nf-co.re/viralrecon/3.0.0).
+A Nextflow pipeline (`>= 25.04.0`) for SARS-CoV-2 WGS and amplicon sequencing analysis from Illumina paired-end reads, Oxford Nanopore (ONT) reads, pre-called VCFs, or assembled consensus FASTAs. It performs read QC, optional human host depletion, amplicon primer trimming, depth-masked haploid consensus reconstruction, snpEff variant annotation, Nextclade lineage/clade/WHO-tier classification with QC gating, optional de novo assembly, and exports results as HL7 FHIR R4 Genomics Reporting (`3.0.0`) resources.
 
-## Key Features
+## Key features
 
-- **Multi-platform**: Illumina paired-end short reads, Oxford Nanopore (ONT) long reads, and pre-called VCF input.
-- **Amplicon-aware**: Per-sample primer scheme handling.
-- **Host Read Removal**: Human read depletion with `hostile`.
-- **Variant Annotation**: snpEff against a `MN908947.3` database, giving gene, HGVS and Sequence Ontology effect per variant.
-- **Lineage & Clade Assignment**: Nextclade Pango lineage, Nextstrain clade, WHO variant label and QC status.
-- **Quality Control**: Aggregated to MultiQC.
-- **FHIR Compliance**: HL7 FHIR R4 bundles with Variant, SARS-CoV-2 Panel, Lineage, Genome Quality Observations, and DiagnosticReport resources.
-- **Clinical Integration**: Merges genomic results with patient, organization, and practitioner metadata.
+- **Multi-platform input**: Illumina paired-end reads (`bowtie2` + `ivar trim` + `bcftools` or `ivar`), Oxford Nanopore reads (`minimap2` + `samtools ampliconclip` + `medaka`), pre-called VCFs, and consensus FASTAs via `--input samplesheet.csv` (or legacy `--reads_dir` / `--vcf_dir` / `--fasta_dir`).
+- **Haploid consensus with low-depth masking**: Separates variant reporting (`--variant_min_af 0.25`) from haploid consensus calling (`--consensus_min_af 0.50`), and masks positions below `--consensus_min_depth` (default `10`, including 0x gaps) with `N` via `mosdepth`.
+- **Nextclade lineage & WHO tier with QC gating**: Downloads `nextstrain/sars-cov-2` once per run (or uses `--nextclade_dir`). Samples below `--min_completeness` (default `0.80`) or with Nextclade QC `bad` are reported as `Indeterminate` with explicit `qc_reasons`. WHO labels (`VOC`, `VOI`, `VUM`, de-escalated) are mapped via `data/who_variant_classification.csv`.
+- **Opt-in de novo assembly**: Pass `--skip_assembly false` to run `cutadapt` -> `MEGAHIT` -> `BLAST` -> `ABACAS` -> `QUAST`.
+- **Three-layer FHIR R4 output**:
+  - `fhir/genomic/<id>.genomic.fhir.json`: PHI-free `collection` Bundle (`DiagnosticReport`, Classification/Lineage Panel, `region-studied`, optional embedded Consensus Sequence, `variant` Observations, `Device`, `Provenance`).
+  - `fhir/clinical/` (with `--patient_metadata`): `Patient`, `Specimen`, `Encounter`, `ServiceRequest`, `Organization`, `Practitioner`, `PractitionerRole`.
+  - `fhir/bundle/<id>.bundle.fhir.json` (with `--patient_metadata`): self-contained FHIR `transaction` Bundle per sample.
+  - Supports `--fhir_profile generic` (default, HL7 Genomics Reporting IG 3.0.0) and `--fhir_profile satusehat` (Indonesian Kemkes extensions/identifiers).
+  - Batched HL7 FHIR validation (`--skip_fhir_validation false` default) and gated upload (`--fhir_server_url`) using Nextflow secrets (`COVFHIR_CLIENT_ID`, `COVFHIR_CLIENT_SECRET`, optional `COVFHIR_API_KEY`).
 
-## Installation
-
-### Setup
-
-```bash
-git clone https://github.com/oucru-id/SARS-CoV-2-to-fhir-full.git
-cd SARS-CoV-2-to-fhir-full
-
-# Install Nextflow
-curl -s https://get.nextflow.io | bash
-
-# Verify
-nextflow -v
-```
-
-### Dependencies
-
-| Purpose | Tool |
-|---|---|
-| Read QC / trimming | fastqc, fastp, chopper |
-| Host removal | hostile |
-| Alignment | bowtie2, minimap2, samtools |
-| Primer clipping | ivar, samtools ampliconclip |
-| Variant calling | ivar, bcftools, medaka |
-| Consensus | bcftools, bedtools |
-| Annotation | snpEff, SnpSift |
-| Lineage / clade | nextclade |
-| Coverage / QC | mosdepth, picard, multiqc |
-| Assembly | cutadapt, megahit, blast, abacas, quast |
-| FHIR | python3 (pandas), java 17+ |
-
-### Reference Preparation
-
-One-off downloads the reference genome, primer schemes and Nextclade dataset, builds the snpEff database and Bowtie2 index:
+## Quick start
 
 ```bash
-bash scripts/prepare_references.sh
+nextflow run . -profile test_stub -stub-run
+
+nextflow run . -profile test_fasta,docker
+
+nextflow run . -profile test_vcf,docker
+
+nextflow run . -profile docker \
+  --input samplesheet.csv \
+  --outdir results \
+  --skip_host_removal true
 ```
 
-## Directory Structure
-
-```
-SARS-CoV-2-to-fhir-full
-├── main.nf                             # Main workflow
-├── nextflow.config                     # Configuration and parameters
-├── workflows/
-│   ├── input_check.nf                  # Samplesheet parsing and validation
-│   ├── fasta.nf                        # Consensus FASTA sub-workflow
-│   ├── host_removal.nf                 # Human read depletion
-│   ├── illumina.nf                     # Illumina sub-workflow
-│   ├── nanopore.nf                     # Nanopore sub-workflow
-│   ├── vcf.nf                          # VCF sub-workflow
-│   ├── annotate.nf                     # snpEff annotation
-│   ├── consensus.nf                    # Consensus genome calling
-│   ├── nextclade.nf                    # Lineage and clade assignment
-│   ├── assembly.nf                     # De novo assembly sub-workflow
-│   ├── fhir.nf                         # FHIR variants generation
-│   ├── validate_fhir.nf                # FHIR validation
-│   ├── merge_clinical_data.nf          # Clinical metadata merge
-│   ├── upload_fhir.nf                  # FHIR server upload
-│   ├── report.nf                       # QC and sample report generation
-│   └── utils.nf                        # Utility functions
-├── scripts/
-│   ├── prepare_references.sh           # Reference and database builder
-│   ├── detect_primer_scheme.py         # Primer scheme detector
-│   ├── ivar_variants_to_vcf.py         # iVar TSV to VCF converter
-│   ├── consensus_stats.py              # Consensus quality metrics
-│   ├── parse_nextclade.py              # Nextclade TSV to lineage JSON
-│   ├── annotated_to_fhir.py            # VCF-to-FHIR converter
-│   ├── clinical_metadata_parser.py     # Patient/org/practitioner parser
-│   ├── generate_sample_report.py       # Per-sample text report
-│   ├── merge_clinical_fhir.py          # FHIR genomics and clinical data merger
-│   ├── upload_fhir.py                  # FHIR uploader
-│   ├── get_access_token.py             # Standalone token fetcher
-│   └── get_versions.py                 # Software version collector
-├── data/
-│   ├── NGS/                            # Input FASTQ files
-│   ├── VCF/                            # Input VCF files
-│   ├── fasta/                          # Input fasta files
-│   ├── samplesheet.csv                 # Sample definitions (required input)
-│   ├── who_variant_classification.csv  # WHO variant tier lookup
-│   ├── MN908947.3.fasta                # Reference genome (Wuhan-Hu-1)
-│   ├── MN908947.3.gff                  # Reference annotation
-│   ├── primer_schemes/                 # Amplicon primer BED and FASTA
-│   ├── nextclade_db/                   # Nextclade SARS-CoV-2 dataset
-│   ├── snpeff_db/                      # snpEff database
-│   ├── patient_clinical_metadata.csv   # Patient metadata
-│   ├── organization_metadata.csv       # Organization metadata
-│   └── practitioner_metadata.csv       # Practitioner metadata
-└── tools/
-    └── fhir-validator.jar              # HL7 FHIR validator
-```
-
-### Samplesheet
-
-`data/samplesheet.csv`:
+## Samplesheet format
 
 ```csv
-sample,platform,protocol,primer_scheme,medaka_model,fastq_1,fastq_2,min_len,max_len
-S1,illumina,amplicon,artic_v3,,data/NGS/S1_1.fastq.gz,data/NGS/S1_2.fastq.gz,,
-S2,nanopore,amplicon,artic_v3,r941_prom_sup_variant_g507,data/NGS/S2.fastq.gz,,300,1200
-S3,fasta,,,,,,,,data/fasta/S3.fasta
+sample,platform,protocol,primer_scheme,medaka_model,fastq_1,fastq_2,fasta,vcf,min_len,max_len
+S1,illumina,amplicon,artic_v3,,data/NGS/S1_1.fastq.gz,data/NGS/S1_2.fastq.gz,,,,
+S2,ont,amplicon,artic_v3,r941_prom_sup_variant_g507,data/NGS/S2.fastq.gz,,,,300,700
+S3,fasta,assembled,none,,,,data/fasta/S3.fasta,,,
+S4,vcf,vcf,none,,,,,data/VCF/S4.vcf,,
 ```
 
-Setting `protocol` to `metagenomic` forces `primer_scheme` to `none`.
+## Clinical metadata & secrets
 
-### Illumina Reads
-Place paired-end FASTQ files in `data/NGS/`, then reference them from the samplesheet.
+See [docs/clinical_metadata.md](docs/clinical_metadata.md) for clinical metadata CSV/XLSX schemas.
 
-### Nanopore Reads
-Place single-end FASTQ files in `data/NGS/`, then reference them from the samplesheet.
-
-### Pre-called VCFs
-Place VCF files (`.vcf` or `.vcf.gz`) in `data/VCF/`. These are normalised to the reference contig, filtered and annotated alongside the read-derived samples.
-
-### Consensus FASTA
-
-For genomes that are already assembled. Either drop files into `data/fasta/` (`.fa`, `.fasta`, `.fna`, `.fas`).
-
-Because there are no reads, read QC, host removal, alignment, primer clipping and read-based variant calling are all skipped, and `protocol` is forced to `assembled` regardless of what the samplesheet says. Variants carry no depth or allele frequency, and the consensus statistics report `NA` for mean depth, median depth, coverage and mapped reads.
-
-### Determining the Primer Scheme
-
-Clipping with the wrong scheme removes real sequence while leaving primer-derived bases in place, producing spurious variants at amplicon boundaries. Archives rarely record the scheme, so determine it empirically:
+Upload credentials are provided via Nextflow secrets:
 
 ```bash
-python3 scripts/detect_primer_scheme.py \
-  --fastq data/NGS/SAMPLE.fastq.gz \
-  --schemes data/primer_schemes \
-  --reference data/MN908947.3.fasta \
-  --platform nanopore
+nextflow secrets set COVFHIR_CLIENT_ID     '<client id>'
+nextflow secrets set COVFHIR_CLIENT_SECRET '<client secret>'
+nextflow run . -profile docker --input samplesheet.csv --patient_metadata site/patients.csv \
+  --fhir_profile satusehat \
+  --fhir_server_url https://<server>/fhir --fhir_auth_url https://<sso>/realms/<realm>
 ```
 
-## Usage
-
-### Get Access Token (FHIR Upload)
-
-```bash
-python scripts/get_access_token.py
-```
-
-### Basic Run
-
-```bash
-nextflow run main.nf
-```
-
-### Run with FHIR Upload
-
-> Get the access token first before running with upload.
-
-```bash
-nextflow run main.nf \
-  --fhir_server_url "https://<BASE_URL>/fhir"
-```
-
-### Common Options
-
-```bash
-nextflow run main.nf --skip_host_removal true
-
-# Skip de novo assembly
-nextflow run main.nf --skip_assembly true
-
-# Use bcftools instead of iVar for Illumina variant calling
-nextflow run main.nf --variant_caller bcftools
-
-# Use an alternative samplesheet
-nextflow run main.nf --input /path/to/samplesheet.csv
-```
-
-## WHO Variant Classification
-
-| Classification | Criteria |
-|---|---|
-| VOC | Variant of concern |
-| VOI | Variant of interest |
-| VUM | Variant under monitoring |
-| Previously designated | Formerly a WHO VOC or VOI |
-| Not designated | Lineage carries no WHO variant designation |
-| Designated variant, tier unknown | WHO label absent from the local classification table |
-
-## Output Structure
+## Output structure
 
 ```
 results/
+├── pipeline_info/          execution report, timeline, trace, DAG, software_versions.yml
 ├── qc/
-│   └── multiqc_report.html         # Aggregated QC report
-├── host_removal/
-│   └── *.hostile.json              # Host read depletion reports
-├── alignment/
-│   ├── *.bam                       # Primer-clipped alignments
-│   └── *.mosdepth.*                # Coverage summaries
-├── variants/
-│   ├── *.annotated_variants.vcf.gz # snpEff-annotated variants
-│   └── *.variants.tsv              # Flat variants table
-├── consensus/
-│   ├── *.consensus.fa              # Consensus genome
-│   └── *.consensus_stats.tsv       # Length, %N, depth, coverage
-├── nextclade/
-│   └── *.lineage.json              # Per-sample lineage results
-├── assembly/
-│   ├── megahit/                    # De novo contigs
-│   ├── blast/                      # Contig BLAST hits
-│   └── quast/                      # Assembly assessment
-├── fhir/
-│   └── *.fhir.json                 # FHIR genomics bundles
-├── fhir_merged/
-│   └── *.merged.fhir.json          # FHIR bundles with clinical data
-├── fhir_validated/
-│   ├── *.validation.txt            # FHIR validation results
-│   └── *.validation.summary.txt    # Error/warning counts by class
-├── reports/
-│   └── *.summary_report.txt        # Per-sample summary reports
-├── runningstat/
-│   ├── execution.html              # Nextflow execution report
-│   ├── timeline.html               # Timeline report
-│   └── dag.html                    # Workflow DAG
-└── software_versions.yml           # Software version
+│   ├── fastqc/             FastQC reports (Illumina)
+│   ├── fastp/              fastp JSON/HTML (Illumina)
+│   ├── nanoplot/           NanoStats & NanoPlot HTML (ONT)
+│   ├── chopper/            chopper logs (ONT)
+│   ├── host_removal/       Hostile logs (when enabled)
+│   ├── coverage/           <id>.coverage.json, <id>.mask.bed, mosdepth outputs
+│   └── multiqc/            multiqc_report.html
+├── alignment/              sorted/trimmed BAMs and samtools stats
+├── variants/               <id>.filtered.vcf.gz(.tbi), <id>.annotated.vcf.gz, <id>.snpeff.csv
+├── consensus/              <id>.consensus.fasta
+├── lineage/                <id>.nextclade.csv, <id>.nextclade.json, <id>.lineage.json
+├── assembly/               opt-in cutadapt, megahit, blast, abacas, quast outputs
+├── reports/                <id>.summary_report.txt
+└── fhir/
+    ├── genomic/            <id>.genomic.fhir.json           (PHI-free)
+    ├── clinical/           clinical resources, clinical_summary.tsv   (personal data)
+    ├── bundle/             <id>.bundle.fhir.json, link_summary.tsv    (personal data)
+    ├── validation/         validation_summary.tsv, validation_<n>.json
+    └── upload/             <id>.bundle.upload.json
 ```
 
 ## Support

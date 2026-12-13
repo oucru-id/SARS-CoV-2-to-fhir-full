@@ -1,0 +1,2 @@
+sample,platform,protocol,primer_scheme,medaka_model,fastq_1,fastq_2,fasta,vcf,min_len,max_len
+EPI_ISL_19372861.1,fasta,assembled,none,,,,tests/data/fasta/EPI_ISL_19372861.1.fasta,,,

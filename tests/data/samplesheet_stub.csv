@@ -1,0 +1,5 @@
+sample,platform,protocol,primer_scheme,medaka_model,fastq_1,fastq_2,fasta,vcf,min_len,max_len
+STUBILL,illumina,amplicon,artic_v3,,tests/data/stub/STUBILL_1.fastq.gz,tests/data/stub/STUBILL_2.fastq.gz,,,,
+STUBONT,ont,amplicon,artic_v3,r1041_e82_400bps_sup_variant_v5.0.0,tests/data/stub/STUBONT.fastq.gz,,,,300,700
+STUBFA,fasta,assembled,none,,,,tests/data/stub/STUBFA.fasta,,,
+STUBVCF,vcf,vcf,none,,,,,tests/data/stub/STUBVCF.vcf,,

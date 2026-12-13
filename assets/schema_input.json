@@ -1,0 +1,80 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://raw.githubusercontent.com/oucru-id/SARS-CoV-2-to-fhir-full/main/assets/schema_input.json",
+    "title": "COVtoFHIR samplesheet",
+    "description": "One row per sample: sample,platform,protocol,primer_scheme,medaka_model,fastq_1,fastq_2,fasta,vcf,min_len,max_len",
+    "type": "array",
+    "items": {
+        "type": "object",
+        "properties": {
+            "sample": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,39}$",
+                "errorMessage": "sample: 1-40 letters, digits, '.', '_' or '-', starting with a letter or digit",
+                "meta": ["id"]
+            },
+            "platform": {
+                "type": "string",
+                "enum": ["illumina", "ont", "nanopore", "fasta", "vcf"],
+                "errorMessage": "platform must be illumina, ont, nanopore, fasta or vcf",
+                "meta": ["platform"]
+            },
+            "protocol": {
+                "type": "string",
+                "enum": ["amplicon", "metagenomic", "assembled", "vcf"],
+                "errorMessage": "protocol must be amplicon, metagenomic, assembled or vcf",
+                "meta": ["protocol"]
+            },
+            "primer_scheme": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9._-]+$",
+                "errorMessage": "primer_scheme must be a valid scheme directory name or 'none'",
+                "meta": ["primer_scheme"]
+            },
+            "medaka_model": {
+                "type": "string",
+                "pattern": "^\\S+$",
+                "errorMessage": "medaka_model must not contain whitespace",
+                "meta": ["medaka_model"]
+            },
+            "fastq_1": {
+                "type": "string",
+                "format": "file-path",
+                "pattern": "^\\S+\\.f(ast)?q\\.gz$",
+                "errorMessage": "fastq_1 must be a gzipped FASTQ (.fastq.gz / .fq.gz) without spaces"
+            },
+            "fastq_2": {
+                "type": "string",
+                "format": "file-path",
+                "pattern": "^\\S+\\.f(ast)?q\\.gz$",
+                "errorMessage": "fastq_2 must be a gzipped FASTQ (.fastq.gz / .fq.gz) without spaces"
+            },
+            "fasta": {
+                "type": "string",
+                "format": "file-path",
+                "pattern": "^\\S+\\.(fasta|fa|fna|fas)(\\.gz)?$",
+                "errorMessage": "fasta must be a consensus FASTA ending in .fasta, .fa, .fna or .fas (optionally .gz)"
+            },
+            "vcf": {
+                "type": "string",
+                "format": "file-path",
+                "pattern": "^\\S+\\.vcf(\\.gz)?$",
+                "errorMessage": "vcf must be a VCF ending in .vcf or .vcf.gz"
+            },
+            "min_len": {
+                "type": "integer",
+                "minimum": 20,
+                "errorMessage": "min_len must be an integer >= 20",
+                "meta": ["min_len"]
+            },
+            "max_len": {
+                "type": "integer",
+                "minimum": 50,
+                "errorMessage": "max_len must be an integer >= 50",
+                "meta": ["max_len"]
+            }
+        },
+        "required": ["sample", "platform"]
+    },
+    "uniqueEntries": ["sample"]
+}
