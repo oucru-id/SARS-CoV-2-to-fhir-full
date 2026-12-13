@@ -7,7 +7,7 @@ include { asFlag; asInt                          } from './utils_params'
 
 workflow FHIR {
     take:
-    per_sample // [meta, consensus | NO_FILE, annotated_vcf | NO_FILE, lineage_json, coverage_json]
+    per_sample 
     gff
     no_file
 
