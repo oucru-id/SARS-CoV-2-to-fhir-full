@@ -1,0 +1,30 @@
+{
+  "resourceType": "CodeSystem",
+  "id": "covfhir-observation-code",
+  "url": "http://terminology.spheres.id/CodeSystem/covfhir-observation-code",
+  "version": "2.0.0",
+  "name": "CovfhirObservationCode",
+  "title": "COVtoFHIR observation and component codes",
+  "status": "active",
+  "experimental": false,
+  "publisher": "OUCRU Indonesia - COVtoFHIR",
+  "description": "Codes for SARS-CoV-2 genomic classification, consensus QC, coverage, and variant quality observations/components without a standard LOINC code.",
+  "caseSensitive": true,
+  "content": "complete",
+  "count": 13,
+  "concept": [
+    { "code": "sarscov2-classification", "display": "SARS-CoV-2 genomic classification" },
+    { "code": "who-variant-classification", "display": "WHO variant classification tier" },
+    { "code": "classification-confidence", "display": "Classification confidence" },
+    { "code": "sequencing-qc", "display": "Sequencing and consensus QC status" },
+    { "code": "viral-consensus-sequence", "display": "Viral consensus genome sequence" },
+    { "code": "sequence-length", "display": "Consensus sequence length" },
+    { "code": "sequence-completeness", "display": "Consensus sequence completeness (non-N bases)" },
+    { "code": "ambiguous-bases", "display": "Ambiguous bases (N content)" },
+    { "code": "gc-content", "display": "GC content" },
+    { "code": "coverage-breadth", "display": "Fraction of reference bases at or above minimum depth" },
+    { "code": "variant-quality", "display": "Variant call quality (QUAL)" },
+    { "code": "lineage-source", "display": "Lineage assignment source tool" },
+    { "code": "nextclade-qc-score", "display": "Nextclade overall QC score" }
+  ]
+}

@@ -1,0 +1,440 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://raw.githubusercontent.com/oucru-id/SARS-CoV-2-to-fhir-full/main/nextflow_schema.json",
+    "title": "oucru-id/SARS-CoV-2-to-fhir-full pipeline parameters",
+    "description": "SARS-CoV-2 WGS/amplicon sequencing to variant annotation, masked consensus, Nextclade lineage and HL7 FHIR Genomics reports",
+    "type": "object",
+    "$defs": {
+        "input_output_options": {
+            "title": "Input/output options",
+            "type": "object",
+            "fa_icon": "fas fa-terminal",
+            "description": "Give samples with --input, or with --reads_dir / --vcf_dir / --fasta_dir.",
+            "properties": {
+                "input": {
+                    "type": "string",
+                    "format": "file-path",
+                    "exists": true,
+                    "schema": "assets/schema_input.json",
+                    "mimetype": "text/csv",
+                    "pattern": "^\\S+\\.csv$",
+                    "description": "Samplesheet CSV with columns sample,platform,protocol,primer_scheme,medaka_model,fastq_1,fastq_2,fasta,vcf,min_len,max_len."
+                },
+                "reads_dir": {
+                    "type": "string",
+                    "format": "directory-path",
+                    "exists": true,
+                    "description": "Legacy input: directory of <id>_{1,2}_illumina.fastq.gz or <id>_ont.fastq.gz files."
+                },
+                "vcf_dir": {
+                    "type": "string",
+                    "format": "directory-path",
+                    "exists": true,
+                    "description": "Legacy input: directory of <id>.vcf(.gz) files."
+                },
+                "fasta_dir": {
+                    "type": "string",
+                    "format": "directory-path",
+                    "exists": true,
+                    "description": "Legacy input: directory of <id>.{fa,fasta,fna,fas} files."
+                },
+                "outdir": {
+                    "type": "string",
+                    "format": "directory-path",
+                    "default": "results",
+                    "description": "Output directory."
+                },
+                "results_dir": {
+                    "type": "string",
+                    "hidden": true,
+                    "description": "Removed in 2.0.0; use --outdir."
+                }
+            }
+        },
+        "reference_options": {
+            "title": "Reference data",
+            "type": "object",
+            "fa_icon": "fas fa-book",
+            "properties": {
+                "reference": {
+                    "type": "string",
+                    "format": "file-path",
+                    "exists": true,
+                    "description": "Reference genome FASTA (default MN908947.3 Wuhan-Hu-1)."
+                },
+                "gff": {
+                    "type": "string",
+                    "format": "file-path",
+                    "exists": true,
+                    "description": "Reference GFF3 annotation file."
+                },
+                "contig": {
+                    "type": "string",
+                    "default": "MN908947.3",
+                    "description": "Reference contig identifier matching reference FASTA and primer BEDs."
+                },
+                "fhir_reference_accession": {
+                    "type": "string",
+                    "default": "NC_045512.2",
+                    "description": "RefSeq accession reported in FHIR resources."
+                },
+                "who_variant_table": {
+                    "type": "string",
+                    "format": "file-path",
+                    "exists": true,
+                    "description": "CSV mapping WHO variant labels to classification tiers (VOC, VOI, VUM, previous_VOC, previous_VOI)."
+                },
+                "primer_scheme_dir": {
+                    "type": "string",
+                    "format": "directory-path",
+                    "exists": true,
+                    "description": "Directory containing named primer scheme subdirectories (each with primer.bed and optional primers.fasta)."
+                },
+                "primer_scheme": {
+                    "type": "string",
+                    "default": "none",
+                    "description": "Default primer scheme directory name under primer_scheme_dir, or 'none'."
+                },
+                "primer_bed": {
+                    "type": "string",
+                    "format": "file-path",
+                    "exists": true,
+                    "description": "Optional explicit primer BED file applied to all amplicon samples."
+                },
+                "protocol": {
+                    "type": "string",
+                    "default": "amplicon",
+                    "enum": ["amplicon", "metagenomic"],
+                    "description": "Default sequencing protocol when omitted in samplesheet."
+                }
+            }
+        },
+        "read_processing_options": {
+            "title": "Read QC, host removal, alignment and consensus",
+            "type": "object",
+            "fa_icon": "fas fa-dna",
+            "properties": {
+                "illumina_min_len": {
+                    "type": "integer",
+                    "default": 50,
+                    "minimum": 15,
+                    "description": "Minimum Illumina read length retained by fastp."
+                },
+                "min_base_quality": {
+                    "type": "integer",
+                    "default": 20,
+                    "minimum": 0,
+                    "description": "Minimum base Phred quality for fastp, ivar trim and variant calling."
+                },
+                "nanopore_min_q": {
+                    "type": "integer",
+                    "default": 10,
+                    "minimum": 1,
+                    "description": "chopper minimum mean read quality for Nanopore reads."
+                },
+                "nanopore_min_l": {
+                    "type": "integer",
+                    "default": 200,
+                    "minimum": 20,
+                    "description": "Default chopper minimum read length (bp) when no scheme window applies."
+                },
+                "nanopore_max_l": {
+                    "type": "integer",
+                    "default": 3000,
+                    "minimum": 100,
+                    "description": "Default chopper maximum read length (bp) when no scheme window applies."
+                },
+                "skip_host_removal": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "Skip human host read depletion with Hostile."
+                },
+                "hostile_index": {
+                    "type": "string",
+                    "format": "directory-path",
+                    "exists": true,
+                    "description": "Pre-staged Hostile index cache directory (for offline/reproducible host removal)."
+                },
+                "hostile_index_name": {
+                    "type": "string",
+                    "default": "human-t2t-hla",
+                    "description": "Hostile index name."
+                },
+                "ivar_min_quality": {
+                    "type": "integer",
+                    "default": 20,
+                    "minimum": 0,
+                    "description": "ivar trim minimum base quality threshold (-q)."
+                },
+                "ivar_min_length": {
+                    "type": "integer",
+                    "default": 30,
+                    "minimum": 1,
+                    "description": "ivar trim minimum read length after trimming (-m)."
+                },
+                "ivar_include_no_primer": {
+                    "type": "boolean",
+                    "default": true,
+                    "description": "Pass -e to ivar trim to retain reads with no primer match."
+                },
+                "skip_markduplicates": {
+                    "type": "boolean",
+                    "default": true,
+                    "description": "Skip Picard MarkDuplicates (keep true for tiling amplicon libraries)."
+                },
+                "variant_caller": {
+                    "type": "string",
+                    "default": "bcftools",
+                    "enum": ["bcftools", "ivar"],
+                    "description": "Illumina variant caller: bcftools (haploid) or ivar."
+                },
+                "consensus_min_depth": {
+                    "type": "integer",
+                    "default": 10,
+                    "minimum": 1,
+                    "description": "Minimum read depth required to call a consensus base; positions below this depth are masked with N."
+                },
+                "consensus_min_af": {
+                    "type": "number",
+                    "default": 0.5,
+                    "minimum": 0.5,
+                    "maximum": 1.0,
+                    "description": "Minimum alternate allele fraction required for a variant to enter the haploid consensus."
+                },
+                "variant_min_af": {
+                    "type": "number",
+                    "default": 0.25,
+                    "minimum": 0.01,
+                    "maximum": 1.0,
+                    "description": "Minimum alternate allele fraction reported in variant VCFs."
+                },
+                "variant_min_quality": {
+                    "type": "number",
+                    "default": 20,
+                    "minimum": 0,
+                    "description": "Minimum VCF QUAL (or FORMAT/GQ) score for variant inclusion."
+                },
+                "mpileup_max_depth": {
+                    "type": "integer",
+                    "default": 10000,
+                    "minimum": 100,
+                    "description": "Maximum per-position read depth used by bcftools mpileup for Illumina variant calling."
+                },
+                "medaka_model": {
+                    "type": "string",
+                    "description": "Default Medaka model for ONT variant calling (required when ONT samples lack a per-sample model)."
+                },
+                "medaka_batch_size": {
+                    "type": "integer",
+                    "default": 100,
+                    "minimum": 1,
+                    "description": "Medaka inference batch size."
+                }
+            }
+        },
+        "annotation_lineage_assembly_options": {
+            "title": "Annotation, lineage typing and opt-in assembly",
+            "type": "object",
+            "fa_icon": "fas fa-sitemap",
+            "properties": {
+                "snpeff_db": {
+                    "type": "string",
+                    "format": "directory-path",
+                    "exists": true,
+                    "description": "Optional pre-built snpEff database directory containing snpEff.config and contig directory."
+                },
+                "skip_snpeff": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "Skip snpEff VCF annotation."
+                },
+                "nextclade_dir": {
+                    "type": "string",
+                    "format": "directory-path",
+                    "exists": true,
+                    "description": "Pre-fetched Nextclade SARS-CoV-2 dataset directory. When unset, fetched once per run."
+                },
+                "nextclade_dataset_tag": {
+                    "type": "string",
+                    "description": "Optional pinned Nextclade dataset tag for reproducible dataset downloads."
+                },
+                "pangolin_csv": {
+                    "type": "string",
+                    "format": "file-path",
+                    "exists": true,
+                    "description": "Optional external Pangolin lineage CSV to supersede Nextclade_pango."
+                },
+                "min_completeness": {
+                    "type": "number",
+                    "default": 0.8,
+                    "minimum": 0.0,
+                    "maximum": 1.0,
+                    "description": "Minimum non-N consensus completeness (0-1) required to report a definitive lineage; below this, lineage is Indeterminate."
+                },
+                "skip_assembly": {
+                    "type": "boolean",
+                    "default": true,
+                    "description": "Skip opt-in de novo assembly (cutadapt, MEGAHIT, BLAST, ABACAS, QUAST)."
+                },
+                "skip_abacas": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "Skip ABACAS contig ordering when assembly is enabled."
+                },
+                "skip_quast": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "Skip QUAST assembly assessment when assembly is enabled."
+                }
+            }
+        },
+        "fhir_options": {
+            "title": "FHIR output, validation and upload",
+            "type": "object",
+            "fa_icon": "fas fa-notes-medical",
+            "properties": {
+                "fhir_profile": {
+                    "type": "string",
+                    "default": "generic",
+                    "enum": ["generic", "satusehat"],
+                    "description": "FHIR profile: generic (HL7 Genomics Reporting IG 3.0.0) or satusehat (Kemkes extensions/identifiers)."
+                },
+                "fhir_include_sequence": {
+                    "type": "boolean",
+                    "default": true,
+                    "description": "Embed the masked consensus genome sequence in the genomic FHIR Bundle."
+                },
+                "performer_org_id": {
+                    "type": "string",
+                    "description": "FHIR id of the performing laboratory Organization."
+                },
+                "performer_org_name": {
+                    "type": "string",
+                    "description": "Display name of the performing laboratory Organization."
+                },
+                "identifier_system_base": {
+                    "type": "string",
+                    "description": "Base URL for custom resource identifiers in the generic profile."
+                },
+                "patient_metadata": {
+                    "type": "string",
+                    "format": "file-path",
+                    "exists": true,
+                    "description": "Clinical metadata CSV/XLSX (triggers clinical and linked transaction FHIR bundles)."
+                },
+                "organization_metadata": {
+                    "type": "string",
+                    "format": "file-path",
+                    "exists": true,
+                    "description": "Organization metadata CSV/XLSX."
+                },
+                "practitioner_metadata": {
+                    "type": "string",
+                    "format": "file-path",
+                    "exists": true,
+                    "description": "Practitioner metadata CSV/XLSX."
+                },
+                "external_refs": {
+                    "type": "string",
+                    "format": "file-path",
+                    "exists": true,
+                    "description": "JSON mapping sample FHIR id to pre-existing server resource ids."
+                },
+                "require_clinical": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "Fail if any sample lacks a clinical metadata row."
+                },
+                "bundle_request_method": {
+                    "type": "string",
+                    "default": "PUT",
+                    "enum": ["PUT", "POST"],
+                    "description": "HTTP method for transaction bundle entries."
+                },
+                "publish_clinical": {
+                    "type": "boolean",
+                    "default": true,
+                    "description": "Publish intermediate fhir/clinical/ directory."
+                },
+                "skip_fhir_validation": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "Skip HL7 FHIR validator step."
+                },
+                "fhir_validator": {
+                    "type": "string",
+                    "description": "Path or URL to HL7 validator_cli.jar."
+                },
+                "fhir_ig": {
+                    "type": "string",
+                    "default": "hl7.fhir.uv.genomics-reporting#3.0.0",
+                    "description": "HL7 FHIR Implementation Guide package."
+                },
+                "fhir_tx_server": {
+                    "type": "string",
+                    "default": "n/a",
+                    "description": "FHIR terminology server URL, or n/a for offline validation."
+                },
+                "fail_on_validation_error": {
+                    "type": "boolean",
+                    "description": "Fail the pipeline if any FHIR bundle reports validation errors."
+                },
+                "fhir_validation_batch_size": {
+                    "type": "integer",
+                    "default": 50,
+                    "minimum": 1,
+                    "description": "Number of FHIR JSON files validated per validator JVM invocation."
+                },
+                "fhir_server_url": {
+                    "type": "string",
+                    "description": "FHIR server base URL; when set, linked bundles are uploaded using Nextflow secrets."
+                },
+                "fhir_auth_url": {
+                    "type": "string",
+                    "description": "OAuth2/OIDC realm base URL for client_credentials token exchange."
+                },
+                "fhir_upload_api_key": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "Also pass COVFHIR_API_KEY secret as X-Api-Key header on upload."
+                }
+            }
+        },
+        "resource_options": {
+            "title": "Max job request options",
+            "type": "object",
+            "fa_icon": "fas fa-server",
+            "properties": {
+                "max_cpus": {
+                    "type": "integer",
+                    "default": 8,
+                    "minimum": 1,
+                    "description": "Maximum CPUs per process."
+                },
+                "max_memory": {
+                    "type": "string",
+                    "default": "16 GB",
+                    "description": "Maximum memory per process."
+                },
+                "max_time": {
+                    "type": "string",
+                    "default": "24h",
+                    "description": "Maximum wall time per process."
+                },
+                "trace_report_suffix": {
+                    "type": "string",
+                    "hidden": true,
+                    "description": "Timestamp suffix for pipeline_info reports."
+                }
+            }
+        }
+    },
+    "allOf": [
+        { "$ref": "#/$defs/input_output_options" },
+        { "$ref": "#/$defs/reference_options" },
+        { "$ref": "#/$defs/read_processing_options" },
+        { "$ref": "#/$defs/annotation_lineage_assembly_options" },
+        { "$ref": "#/$defs/fhir_options" },
+        { "$ref": "#/$defs/resource_options" }
+    ]
+}

@@ -1,0 +1,14 @@
+{
+  "resourceType": "CodeSystem",
+  "id": "sars-cov-2-pango-lineage",
+  "url": "http://terminology.spheres.id/CodeSystem/sars-cov-2-pango-lineage",
+  "version": "2.0.0",
+  "name": "SarsCov2PangoLineage",
+  "title": "SARS-CoV-2 Pango lineage nomenclature",
+  "status": "active",
+  "experimental": false,
+  "publisher": "OUCRU Indonesia - COVtoFHIR",
+  "description": "Pango lineage designations for SARS-CoV-2 as assigned by Nextclade or Pangolin.",
+  "caseSensitive": true,
+  "content": "not-present"
+}

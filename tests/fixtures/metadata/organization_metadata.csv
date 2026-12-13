@@ -1,0 +1,3 @@
+# SYNTHETIC
+org_id,name,alias,type_code,type_display,type_text,phone,email,address_line,city,state,country,province_code,city_code,district_code,latitude,longitude
+99000001,LAB CONTOH SYNTHETIC,SYNTHLAB,102,Pusat Kesehatan Masyarakat,Puskesmas,000-000000,synthetic@example.invalid,"Jl. Contoh No. 1",KAB. CONTOH,JAWA TENGAH,ID,33,3303,330308,-7.2500,109.3600

@@ -1,0 +1,25 @@
+{
+  "resourceType": "CodeSystem",
+  "id": "pipeline-property",
+  "url": "http://terminology.spheres.id/CodeSystem/pipeline-property",
+  "version": "2.0.0",
+  "name": "PipelineProperty",
+  "title": "COVtoFHIR pipeline properties",
+  "status": "active",
+  "experimental": false,
+  "publisher": "OUCRU Indonesia - COVtoFHIR",
+  "description": "Device.property types recording how COVtoFHIR was configured.",
+  "caseSensitive": true,
+  "content": "complete",
+  "count": 8,
+  "concept": [
+    { "code": "source-repository", "display": "Source repository" },
+    { "code": "variant-caller", "display": "Illumina variant caller" },
+    { "code": "consensus-min-depth", "display": "Minimum depth for consensus masking" },
+    { "code": "consensus-min-af", "display": "Minimum allele fraction for haploid consensus calling" },
+    { "code": "variant-min-af", "display": "Minimum allele fraction for variant reporting" },
+    { "code": "variant-min-quality", "display": "Minimum variant quality (QUAL)" },
+    { "code": "min-completeness", "display": "Minimum consensus completeness for lineage reporting" },
+    { "code": "host-removal", "display": "Human host read removal applied" }
+  ]
+}

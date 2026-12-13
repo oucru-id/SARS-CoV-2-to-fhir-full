@@ -1,0 +1,14 @@
+##fileformat=VCFv4.2
+##contig=<ID=MN908947.3,length=29903>
+##INFO=<ID=DP,Number=1,Type=Integer,Description="Total read depth">
+##INFO=<ID=AF,Number=A,Type=Float,Description="Allele frequency">
+##FILTER=<ID=PASS,Description="All filters passed">
+##FORMAT=<ID=GT,Number=1,Type=String,Description="Genotype">
+##FORMAT=<ID=DP,Number=1,Type=Integer,Description="Read depth">
+##FORMAT=<ID=AD,Number=R,Type=Integer,Description="Allelic depths">
+#CHROM	POS	ID	REF	ALT	QUAL	FILTER	INFO	FORMAT	COV_TEST_01
+MN908947.3	241	.	C	T	100	PASS	DP=120;AF=0.9800	GT:DP:AD	1:120:2,118
+MN908947.3	3037	.	C	T	100	PASS	DP=110;AF=0.9900	GT:DP:AD	1:110:1,109
+MN908947.3	14408	.	C	T	100	PASS	DP=95;AF=0.9700	GT:DP:AD	1:95:3,92
+MN908947.3	23403	.	A	G	100	PASS	DP=150;AF=0.9933	GT:DP:AD	1:150:1,149
+MN908947.3	21765	.	TACATG	T	90	PASS	DP=80;AF=0.9500	GT:DP:AD	1:80:4,76

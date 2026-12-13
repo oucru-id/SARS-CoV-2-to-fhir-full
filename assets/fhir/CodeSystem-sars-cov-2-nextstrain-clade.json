@@ -1,0 +1,14 @@
+{
+  "resourceType": "CodeSystem",
+  "id": "sars-cov-2-nextstrain-clade",
+  "url": "http://terminology.spheres.id/CodeSystem/sars-cov-2-nextstrain-clade",
+  "version": "2.0.0",
+  "name": "SarsCov2NextstrainClade",
+  "title": "SARS-CoV-2 Nextstrain clade nomenclature",
+  "status": "active",
+  "experimental": false,
+  "publisher": "OUCRU Indonesia - COVtoFHIR",
+  "description": "Nextstrain clade designations for SARS-CoV-2.",
+  "caseSensitive": true,
+  "content": "not-present"
+}

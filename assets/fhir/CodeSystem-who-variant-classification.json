@@ -1,0 +1,24 @@
+{
+  "resourceType": "CodeSystem",
+  "id": "who-variant-classification",
+  "url": "http://terminology.spheres.id/CodeSystem/who-variant-classification",
+  "version": "2.0.0",
+  "name": "WhoVariantClassification",
+  "title": "WHO SARS-CoV-2 variant classification tiers",
+  "status": "active",
+  "experimental": false,
+  "publisher": "OUCRU Indonesia - COVtoFHIR",
+  "description": "WHO variant tracking tiers and pipeline designation states for SARS-CoV-2 lineages.",
+  "caseSensitive": true,
+  "content": "complete",
+  "count": 7,
+  "concept": [
+    { "code": "VOC", "display": "Variant of concern" },
+    { "code": "VOI", "display": "Variant of interest" },
+    { "code": "VUM", "display": "Variant under monitoring" },
+    { "code": "previous_VOC", "display": "Previously designated variant of concern (de-escalated)" },
+    { "code": "previous_VOI", "display": "Previously designated variant of interest (de-escalated)" },
+    { "code": "not_designated", "display": "Not a WHO-designated variant" },
+    { "code": "unknown", "display": "Designated variant, tier unknown" }
+  ]
+}
