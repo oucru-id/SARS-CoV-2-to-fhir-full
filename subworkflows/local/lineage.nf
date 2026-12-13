@@ -4,7 +4,7 @@ include { PARSE_NEXTCLADE       } from '../../modules/local/parse_nextclade'
 
 workflow LINEAGE {
     take:
-    consensus_and_cov // [meta, consensus_fasta | NO_FILE, coverage_json]
+    consensus_and_cov 
     who_table
     pangolin_csv
     no_file
