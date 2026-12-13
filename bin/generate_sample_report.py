@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-"""Generate a per-sample plain-text SARS-CoV-2 genomic surveillance report."""
 
 import argparse
 import json
