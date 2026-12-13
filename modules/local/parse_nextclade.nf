@@ -5,10 +5,10 @@ process PARSE_NEXTCLADE {
     container "quay.io/biocontainers/python:3.12.12"
 
     input:
-    tuple val(meta), path(consensus), path(coverage_json), path(nextclade_csv)
-    path dataset_dir
+    tuple val(meta), path(consensus, stageAs: 'cons/*'), path(coverage_json), path(nextclade_csv, stageAs: 'nc/*')
+    path dataset_dir, stageAs: 'ds/*'
     path who_table
-    path pangolin_csv
+    path pangolin_csv, stageAs: 'pang/*'
 
     output:
     tuple val(meta), path("${meta.id}.lineage.json"), emit: json

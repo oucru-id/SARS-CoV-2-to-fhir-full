@@ -5,7 +5,7 @@ process SAMPLE_REPORT {
     container "quay.io/biocontainers/python:3.12.12"
 
     input:
-    tuple val(meta), path(annotated_vcf), path(lineage_json), path(coverage_json)
+    tuple val(meta), path(annotated_vcf, stageAs: 'vcf/*'), path(lineage_json, stageAs: 'lin/*'), path(coverage_json)
 
     output:
     path "${meta.id}.summary_report.txt", emit: report

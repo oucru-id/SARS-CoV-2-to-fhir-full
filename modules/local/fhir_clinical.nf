@@ -5,8 +5,8 @@ process FHIR_CLINICAL {
 
     input:
     path patient_metadata
-    path organization_metadata
-    path practitioner_metadata
+    path organization_metadata, stageAs: 'org/*'
+    path practitioner_metadata, stageAs: 'prac/*'
     path sample_ids
 
     output:
