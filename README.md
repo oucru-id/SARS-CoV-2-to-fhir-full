@@ -1,19 +1,17 @@
 # SARS-CoV-2 Genomic Surveillance to FHIR Pipeline (COVtoFHIR)
 
-A Nextflow pipeline (`>= 25.04.0`) for SARS-CoV-2 WGS and amplicon sequencing analysis from Illumina paired-end reads, Oxford Nanopore (ONT) reads, pre-called VCFs, or assembled consensus FASTAs. It performs read QC, optional human host depletion, amplicon primer trimming, depth-masked haploid consensus reconstruction, snpEff variant annotation, Nextclade lineage/clade/WHO-tier classification with QC gating, optional de novo assembly, and exports results as HL7 FHIR R4 Genomics Reporting (`3.0.0`) resources.
+A Nextflow pipeline for SARS-CoV-2 WGS and amplicon sequencing analysis from Illumina paired-end reads, Oxford Nanopore (ONT) reads, pre-called VCFs, or assembled consensus FASTAs. It performs read QC, optional human host depletion, amplicon primer trimming, depth-masked haploid consensus reconstruction, snpEff variant annotation, Nextclade lineage/clade/WHO-tier classification with QC gating, optional de novo assembly, and exports results as HL7 FHIR R4 Genomics Reporting resources.
 
 ## Key features
 
-- **Multi-platform input**: Illumina paired-end reads (`bowtie2` + `ivar trim` + `bcftools` or `ivar`), Oxford Nanopore reads (`minimap2` + `samtools ampliconclip` + `medaka`), pre-called VCFs, and consensus FASTAs via `--input samplesheet.csv` (or legacy `--reads_dir` / `--vcf_dir` / `--fasta_dir`).
-- **Haploid consensus with low-depth masking**: Separates variant reporting (`--variant_min_af 0.25`) from haploid consensus calling (`--consensus_min_af 0.50`), and masks positions below `--consensus_min_depth` (default `10`, including 0x gaps) with `N` via `mosdepth`.
-- **Nextclade lineage & WHO tier with QC gating**: Downloads `nextstrain/sars-cov-2` once per run (or uses `--nextclade_dir`). Samples below `--min_completeness` (default `0.80`) or with Nextclade QC `bad` are reported as `Indeterminate` with explicit `qc_reasons`. WHO labels (`VOC`, `VOI`, `VUM`, de-escalated) are mapped via `data/who_variant_classification.csv`.
-- **Opt-in de novo assembly**: Pass `--skip_assembly false` to run `cutadapt` -> `MEGAHIT` -> `BLAST` -> `ABACAS` -> `QUAST`.
+- **Multi-platform input**: Illumina paired-end reads, Oxford Nanopore reads, pre-called VCFs, and consensus FASTAs.
+- **Haploid consensus with low-depth masking**: Separates variant reporting from haploid consensus calling, and masks positions below `--consensus_min_depth` (default `10`, including 0x gaps) with `N` via `mosdepth`.
+- **Nextclade lineage & WHO tier with QC gating**: Samples below `--min_completeness` or with Nextclade QC `bad` are reported as `Indeterminate` with explicit `qc_reasons`.
 - **Three-layer FHIR R4 output**:
   - `fhir/genomic/<id>.genomic.fhir.json`: PHI-free `collection` Bundle (`DiagnosticReport`, Classification/Lineage Panel, `region-studied`, optional embedded Consensus Sequence, `variant` Observations, `Device`, `Provenance`).
   - `fhir/clinical/` (with `--patient_metadata`): `Patient`, `Specimen`, `Encounter`, `ServiceRequest`, `Organization`, `Practitioner`, `PractitionerRole`.
   - `fhir/bundle/<id>.bundle.fhir.json` (with `--patient_metadata`): self-contained FHIR `transaction` Bundle per sample.
   - Supports `--fhir_profile generic` (default, HL7 Genomics Reporting IG 3.0.0) and `--fhir_profile satusehat` (Indonesian Kemkes extensions/identifiers).
-  - Batched HL7 FHIR validation (`--skip_fhir_validation false` default) and gated upload (`--fhir_server_url`) using Nextflow secrets (`COVFHIR_CLIENT_ID`, `COVFHIR_CLIENT_SECRET`, optional `COVFHIR_API_KEY`).
 
 ## Quick start
 
