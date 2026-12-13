@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-"""Parse Nextclade CSV/TSV output, apply completeness/QC gating, map WHO tier, and emit lineage JSON."""
 
 import argparse
 import csv
