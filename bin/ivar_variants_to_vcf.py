@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-"""Convert an iVar variants TSV table into VCF files for reporting and haploid consensus."""
 
 import argparse
 import csv
