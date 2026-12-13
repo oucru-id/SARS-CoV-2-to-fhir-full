@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-"""Build a PHI-free HL7 FHIR R4 genomic collection Bundle for a SARS-CoV-2 sample."""
 
 import argparse
 import base64
