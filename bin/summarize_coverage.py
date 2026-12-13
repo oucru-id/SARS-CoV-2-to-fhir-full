@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-"""Summarize per-base coverage from mosdepth, generate low-depth mask BED, or inspect FASTA/VCF inputs."""
 
 import argparse
 import gzip
